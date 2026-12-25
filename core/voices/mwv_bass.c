@@ -45,6 +45,7 @@ void mwv_bass_note_on(mwv_bass_t *b, uint8_t midi_note, uint8_t vel, bool slide,
     b->glide_coeff = 1.0f - expf(-1.0f / (glide_s * b->sr));
 
     b->vel = mwv_clampf((float)vel * (1.0f / 127.0f), 0.20f, 1.0f);
+    if (!slide || !b->active) { b->fm_env = 1.0f; b->fm_mul = expf(-4.6f / ((0.038f + 0.095f * decay_n) * b->sr)); }
     b->active = 1u;
     b->gate = 1u;
 
@@ -180,6 +181,21 @@ void mwv_bass_process(mwv_bass_t *b, const mwv_track_cfg_t *cfg, float *out_mono
             osc = osc * 0.80f + mwv_sin_phase(b->ph1 * 2.0f - (b->ph1 >= 0.5f ? 1.0f : 0.0f)) * 0.28f;
         } else if (bank == 2u) {
             osc = mwv_soft_clip(osc * 1.45f) * 0.88f;
+        }
+        /* DX7 Solid/Lately Bass FM Operator (1:1 & 1:2 w/ YM21280-style self-feedback!) */
+        if (pr != MWV_BASS_PURE_SUB && pr != MWV_BASS_SUB_808_GLIDE) {
+            float fm_ratio = (pr == MWV_BASS_DUB_ROUND || pr == MWV_BASS_REESE_PWM) ? 1.0f : 2.0f;
+            b->fm_ph += dt * fm_ratio; if (b->fm_ph >= 1.0f) b->fm_ph -= 1.0f;
+            float mod_p = b->fm_ph + 0.18f * b->fb_prev;
+            mod_p -= (float)(int)mod_p; if (mod_p < 0.0f) mod_p += 1.0f;
+            float mod_s = mwv_sin_phase(mod_p);
+            b->fb_prev = 0.5f * (b->fb_prev + mod_s);
+            float dx_idx = (0.14f + 0.42f * cut_n) * (0.18f + 0.82f * b->fm_env) * b->vel;
+            float cp = b->ph1 + dx_idx * mod_s;
+            cp -= (float)(int)cp; if (cp < 0.0f) cp += 1.0f;
+            float dx_sig = mwv_sin_phase(cp);
+            osc = osc * 0.58f + dx_sig * 0.48f;
+            b->fm_env *= b->fm_mul;
         }
         float lp;
         mwv_svf_step(&b->flt, osc, &lp, NULL, NULL);
