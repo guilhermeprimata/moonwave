@@ -46,9 +46,16 @@ typedef struct {
     float         rev_b3[MWV_REV_D3];
     uint16_t      rev_i0, rev_i1, rev_i2, rev_i3;
     float         rev_lp[4];
+    mwv_onepole_t rev_hp_l, rev_hp_r;
     uint8_t       rev_decim;
     float         rev_last_l, rev_last_r;
     float         rev_mix_sm;
+
+    /* Research-backed Vaporwave Tape Mixing DSP: 68 Hz Sub-Mud HPF, 8.2 kHz Tape LPF, Wow LFO & Mono Sub */
+    mwv_onepole_t sub_mono_hp;
+    mwv_onepole_t vapor_hp_l, vapor_hp_r;
+    mwv_onepole_t vapor_lp_l, vapor_lp_r;
+    float         wow_phase;
 
     /* Master Bus Glue & Limiter */
     float         comp_env;
