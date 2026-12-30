@@ -6,5 +6,7 @@
     "groovebox"
   ],
   "play": "https://audiotech.projetoprimata.com/moonwave/",
-  "verify": "hub-b9af7058"
+  "verify": "hub-b9af7058",
+  "image": "docs/card.png",
+  "color": "#FF44CC"
 }
